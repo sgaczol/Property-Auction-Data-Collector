@@ -1,0 +1,193 @@
+
+services:
+  # === BACKEND ===
+  app:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: backend
+    restart: on-failure
+    depends_on:
+      - postgres
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/postgres
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: postgres
+      SPRING_JPA_HIBERNATE_DDL_AUTO: update
+      SPRING_JPA_SHOW_SQL: false
+      LOGGING_LEVEL_ORG_HIBERNATE_SQL: OFF
+      LOGGING_LEVEL_ORG_HIBERNATE_TYPE_DESCRIPTOR_SQL_BASICBINDER: OFF
+      SPRING_FLYWAY_ENABLED: "false"
+      SPRING_FLYWAY_BASELINE_ON_MIGRATE: "false"
+      server.servlet.context-path: /
+    ports:
+      - "8080:8080"
+    networks:
+      - project_network
+
+  # === DATABASE ===
+  postgres:
+    image: postgres:16.0
+    container_name: db
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: postgres
+    ports:
+      - "55004:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - project_network
+  # === DB FOR TESTS ===
+  db_test:
+    image: postgres:16
+    container_name: db_test
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: testdb
+    ports:
+      - "5433:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+    networks:
+      - project_network
+
+
+  # === REDIS ===
+  redis:
+    image: redis:7.2
+    container_name: redis
+    ports:
+      - "6379:6379"
+    networks:
+      - project_network
+
+  # === AIRFLOW COMMON CONFIG ===
+  airflow-webserver:
+    image: apache/airflow:2.9.1-python3.10
+    container_name: airflow-webserver
+    depends_on:
+      - airflow-init
+    environment:
+      AIRFLOW__CORE__EXECUTOR: CeleryExecutor
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://postgres:postgres@postgres:5432/postgres
+      AIRFLOW__CELERY__BROKER_URL: redis://redis:6379/0
+      AIRFLOW__CELERY__RESULT_BACKEND: db+postgresql://postgres:postgres@postgres:5432/postgres
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+      _AIRFLOW_WWW_USER_USERNAME: admin
+      _AIRFLOW_WWW_USER_PASSWORD: admin
+    volumes:
+      - ./property_pipeline/dags:/opt/airflow/dags
+      - ./property_pipeline/logs:/opt/airflow/logs
+      - ./property_pipeline/plugins:/opt/airflow/plugins
+      - ./property_pipeline/requirements.txt:/tmp/requirements.txt
+      - ./property_pipeline/tests:/opt/airflow/tests
+      - ./property_pipeline/tests/test_pdf1.pdf:/opt/airflow/tests/test_pdf1.pdf
+      - ./property_pipeline/tests/test_pdf2.pdf:/opt/airflow/tests/test_pdf2.pdf
+    ports:
+      - "8081:8080"
+    command: >
+      bash -c "
+        pip install -r /tmp/requirements.txt &&
+        airflow webserver
+      "
+    networks:
+      - project_network
+    env_file:
+      - ./property_pipeline/.env
+
+
+  airflow-scheduler:
+    image: apache/airflow:2.9.1-python3.10
+    container_name: airflow-scheduler
+    depends_on:
+      - airflow-init
+    environment:
+      AIRFLOW__CORE__EXECUTOR: CeleryExecutor
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://postgres:postgres@postgres:5432/postgres
+      AIRFLOW__CELERY__BROKER_URL: redis://redis:6379/0
+      AIRFLOW__CELERY__RESULT_BACKEND: db+postgresql://postgres:postgres@postgres:5432/postgres
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+    volumes:
+      - ./property_pipeline/dags:/opt/airflow/dags
+      - ./property_pipeline/logs:/opt/airflow/logs
+      - ./property_pipeline/plugins:/opt/airflow/plugins
+      - ./property_pipeline/requirements.txt:/tmp/requirements.txt
+    command: >
+      bash -c "
+        pip install -r /tmp/requirements.txt &&
+        airflow scheduler
+      "
+    networks:
+      - project_network
+    env_file:
+      - ./property_pipeline/.env
+
+  airflow-worker:
+    image: apache/airflow:2.9.1-python3.10
+    container_name: airflow-worker
+    depends_on:
+      - airflow-init
+    environment:
+      AIRFLOW__CORE__EXECUTOR: CeleryExecutor
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://postgres:postgres@postgres:5432/postgres
+      AIRFLOW__CELERY__BROKER_URL: redis://redis:6379/0
+      AIRFLOW__CELERY__RESULT_BACKEND: db+postgresql://postgres:postgres@postgres:5432/postgres
+      AIRFLOW__CORE__LOAD_EXAMPLES: "false"
+    volumes:
+      - ./property_pipeline/dags:/opt/airflow/dags
+      - ./property_pipeline/logs:/opt/airflow/logs
+      - ./property_pipeline/plugins:/opt/airflow/plugins
+      - ./property_pipeline/requirements.txt:/tmp/requirements.txt
+    command: >
+      bash -c "
+        pip install -r /tmp/requirements.txt &&
+        airflow celery worker
+      "
+    networks:
+      - project_network
+    env_file:
+      - ./property_pipeline/.env
+
+  airflow-init:
+    image: apache/airflow:2.9.1-python3.10
+    container_name: airflow-init
+    environment:
+      AIRFLOW__CORE__EXECUTOR: CeleryExecutor
+      AIRFLOW__DATABASE__SQL_ALCHEMY_CONN: postgresql+psycopg2://postgres:postgres@postgres:5432/postgres
+      AIRFLOW__CELERY__BROKER_URL: redis://redis:6379/0
+      AIRFLOW__CELERY__RESULT_BACKEND: db+postgresql://postgres:postgres@postgres:5432/postgres
+    volumes:
+      - ./property_pipeline/dags:/opt/airflow/dags
+      - ./property_pipeline/logs:/opt/airflow/logs
+      - ./property_pipeline/plugins:/opt/airflow/plugins
+    entrypoint: >
+      bash -c "
+        airflow db migrate &&
+        airflow users create --username admin --password admin --firstname admin --lastname admin --role Admin --email admin@example.com
+      "
+    networks:
+      - project_network
+
+  frontend:
+    working_dir: /app
+    build:
+      context: ./frontend/frontend
+      dockerfile: Dockerfile
+    container_name: react-frontend
+    command: sh -c "npm install && npm run dev"
+    volumes:
+      - ./frontend/frontend:/app
+    ports:
+      - "5173:5173"
+    networks:
+      - project_network
+
+volumes:
+  postgres_data:
+
+networks:
+  project_network:
+    driver: bridge

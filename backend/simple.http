@@ -1,0 +1,110 @@
+
+
+POST http://localhost:8080/api/user/create
+Content-Type: application/json
+
+
+{
+  "login": "zofcia2",
+  "passwd": "slo"
+}
+
+####
+
+GET localhost:8080/backend/rest/user/janek123
+
+####
+
+
+POST http://localhost:8080/api/mieszkania/create
+Content-Type: application/json
+
+{
+  "kodPocztowy": "00-001",
+  "miasto": "Warszawa",
+  "ulica": "nega",
+  "numer": "10",
+  "numerMieszkania": "15",
+  "nrDzialki": "123/45",
+  "nrKsiegiWieczystej": "KR1M/00012345/6",
+  "rozmiar": 55.5,
+  "pokoje": 3,
+  "pietro": 2,
+  "piwnica": true,
+  "cena": 570000.0,
+  "wadium": 10000.0,
+  "terminOgledzin": "2025-09-15T14:00:00",
+  "xCoord": "21.0122",
+  "yCoord": "52.2297"
+}
+
+###
+POST http://localhost:8080/api/mieszkania/create
+Content-Type: application/json
+
+{
+  "kodPocztowy": "33-332",
+  "miasto": "Kraków",
+  "ulica": "Grodzka",
+  "numer": "10",
+  "numerMieszkania": "2",
+  "rozmiar": 50,
+  "pokoje": 3,
+  "pietro": 1,
+  "piwnica": false,
+  "cena": 550000,
+  "wadium": 8000,
+  "terminOgledzin": "2025-09-20T10:00:00",
+  "xCoord": "19.9372",
+  "yCoord": "50.0601"
+}
+###
+GET http://localhost:8080/api/mieszkania
+
+###
+POST http://localhost:8080/api/mieszkania/filter
+Content-Type: application/json
+
+{
+  "minCena": 500000.00,
+  "maxCena": 600000.00
+}
+
+###
+
+POST http://localhost:8080/api/user/login
+Content-Type: application/json
+
+{
+  "login": "zofcia2",
+  "passwd": "slo"
+}
+
+###
+
+GET http://localhost:8080/api/user/zofcia2
+
+###
+POST http://localhost:8080/api/obserwowane/add
+Authorization: Bearer eyJhbGciOiJIUzM4NCJ9.eyJzdWIiOiJ6b2ZjaWEyIiwiZXhwIjoxNzU4ODE2OTI3fQ.WzU1NusRKo0TGAV_IYThEzT9-BhvbKip83zf2QkVXBdv17H37dcQUHLAksots5ph
+Content-Type: application/json
+
+{
+  "mieszkanieId": 3,
+  "userId": 1
+}
+
+###
+GET http://localhost:8080/api/obserwowane/1
+Authorization: Bearer eyJhbGciOiJIUzM4NCJ9.eyJzdWIiOiJ6b2ZjaWEiLCJleHAiOjE3NTgwOTk2ODR9.yRKY0q6351Q6xlPi7lmhLXDw6_8bhZ7cUAm1sUTUpSumR5FjOF8sdcWs31H3PWvL
+
+###
+POST http://localhost:8080/api/user/change-password
+Authorization: Bearer eyJhbGciOiJIUzM4NCJ9.eyJzdWIiOiJ6b2ZjaWEiLCJleHAiOjE3NTgwOTk2ODR9.yRKY0q6351Q6xlPi7lmhLXDw6_8bhZ7cUAm1sUTUpSumR5FjOF8sdcWs31H3PWvL
+Content-Type: application/json
+
+{
+  "login": "zofcia2",
+  "oldPassword": "slo",
+  "newPassword": "nowe"
+}
